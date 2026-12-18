@@ -3,3 +3,5 @@
 *.snaps/
 *.sheet.jpg
 work-*/
+voice.wav
+audio.wav
