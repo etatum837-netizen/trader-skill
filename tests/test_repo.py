@@ -37,7 +37,8 @@ class Repo(unittest.TestCase):
         self.assertEqual(found, sorted(SKILLS))
 
     def test_root_matches_the_reel(self):
-        root = sorted(d for d in os.listdir(ROOT) if not d.startswith(".git"))
+        # revengine/ is the gitignored video work folder, never committed
+        root = sorted(d for d in os.listdir(ROOT) if not d.startswith(".git") and d != "revengine")
         # .claude holds the project-level video-revengine team (agents + skill), outside the plugin
         self.assertEqual(root, sorted([".claude", ".claude-plugin", "LICENSE", "README.md", "tests"] + SKILLS))
 

@@ -15,7 +15,7 @@ argument-hint: "<video-url-or-path> [your script file or text] [--media folder] 
 
 # /video-revengine
 
-You are the lead (director) of a four-specialist team. You run the
+You are the lead (director) of a five-specialist team. You run the
 measurement scripts once, hand each specialist their part in parallel, then
 write the full breakdown and, if the user gave a script, have it rebuilt in
 the reference's style.
@@ -24,6 +24,7 @@ the reference's style.
 | --- | --- | --- |
 | Forensics | `video-forensics` | container, codecs, real fps and cadence, GOP, colour, loudness, provenance, export settings |
 | Watcher | `video-watcher` | watching it like a person: hook, beat-by-beat see/hear/feel, structure, retention, on-screen text |
+| Animator | `video-animator` | frame-by-frame art direction: character design, lip-sync mouth shapes, blinks, walk cycles, body acting, camera, background density and lighting, pipeline guess |
 | Stylist | `video-stylist` | editing grammar, motion, captions, colour, transitions, sound design; finishes `style.json` |
 | Rebuilder | `video-rebuilder` | renders the user's script in the style with `recreate.py`, QA by re-measuring its own render |
 
@@ -38,6 +39,7 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/<script>.py" --help
 | `fetch.py` | downloads (yt-dlp, original quality, captions + metadata) or copies a local file into `revengine/<slug>/` |
 | `probe.py` | format forensics -> `format.json` |
 | `analyze.py` | the human-style watch: every frame measured, shots, filmstrips, contact sheets, hook strip, text frames, audio (tempo, beat sync, pauses, hits), transcript -> `analysis.json`, `timeline.md` |
+| `closeup.py` | look closer: every frame of a short window (zoom into a face, a walk), motion-difference strips, full-res stills |
 | `draft_style.py` | measurements -> `style.json` draft |
 | `recreate.py` | user's script + `style.json` (+ media, voice, music) -> finished video in the reference's format and style |
 
@@ -73,11 +75,11 @@ many or too few shots for what the sheets show, re-run with `--threshold 6`
 
 ## Step 2: the team analyses (parallel)
 
-Launch `video-forensics`, `video-watcher` and `video-stylist` in ONE message
-(three Agent calls) so they run at the same time. Give each the work folder
+Launch `video-forensics`, `video-watcher`, `video-stylist` and `video-animator` in ONE
+message so they run at the same time. Give each the work folder
 path, the scripts folder (`${CLAUDE_SKILL_DIR}/scripts`), the user's goal in
 one line, and the title. They each write their file (`forensics.md`,
-`watch.md`, `style.md`) and the stylist finishes `style.json`. Do not redo
+`watch.md`, `style.md`, `animation.md`) and the stylist finishes `style.json`. Do not redo
 their work; wait for their reports.
 
 ## Step 3: the breakdown (you)

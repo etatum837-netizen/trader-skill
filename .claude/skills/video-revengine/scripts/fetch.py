@@ -58,7 +58,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("source", help="video URL (YouTube, TikTok, Instagram, X, Vimeo, ...) or local file")
     ap.add_argument("--out", required=True, help="work folder, e.g. revengine/my-video")
-    ap.add_argument("--sub-langs", default="en.*,en", help="caption languages for yt-dlp (default en)")
+    ap.add_argument("--sub-langs", default="en.*,en,eng.*", help="caption languages for yt-dlp (default English; TikTok labels it eng-US)")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
 
