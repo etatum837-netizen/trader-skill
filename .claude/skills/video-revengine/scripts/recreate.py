@@ -377,16 +377,21 @@ def build_ass(spec, beats, wt, hook, end, total, end_dur):
         for b in beats:
             ws = b["text"].split()
             times = wt[i:i + len(ws)]
+            # never let a caption outlive the next spoken word (gapless narration otherwise stacks two lines)
+            after = wt[i + len(ws)][0] if i + len(ws) < len(wt) else None
             i += len(ws)
             if not ws:
                 continue
             if mode == "lines":
-                L.append("Dialogue: 0,%s,%s,Cap,,0,0,0,,%s%s" % (ass_time(times[0][0]), ass_time(times[-1][1] + 0.15),
+                L.append("Dialogue: 0,%s,%s,Cap,,0,0,0,,%s%s" % (ass_time(times[0][0]), ass_time(
+                    min(times[-1][1] + 0.15, after) if after is not None else times[-1][1] + 0.15),
                                                                 pop, esc(up(" ".join(ws)))))
                 continue
             for c in range(0, len(ws), per):
                 chunk, ct = ws[c:c + per], times[c:c + per]
                 nxt = times[c + per][0] if c + per < len(times) else ct[-1][1] + 0.2
+                if after is not None:
+                    nxt = min(nxt, after)
                 if mode == "karaoke":
                     for j in range(len(chunk)):
                         a = ct[j][0]

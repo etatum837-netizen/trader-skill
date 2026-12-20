@@ -100,6 +100,18 @@ class Plan(unittest.TestCase):
         self.assertEqual(ass.count("Dialogue:"), 5)                    # 3 words + hook + end card
         self.assertEqual(recreate.ass_color("#FFE600"), "&H0000E6FF")
 
+    def test_captions_never_overlap_on_gapless_speech(self):
+        spec = rj(os.path.join(ROOT, ".claude", "skills", "video-revengine", "style.example.json"))
+        beats = [{"text": "the mayor's hair", "pin": None}, {"text": "reaches the town", "pin": None}]
+        wt = [(0.0, 0.3), (0.3, 0.6), (0.6, 0.9), (0.9, 1.2), (1.2, 1.5), (1.5, 1.8)]
+        for mode in ("karaoke", "chunks", "lines"):
+            spec["captions"]["mode"] = mode
+            ev = [ln.split(",") for ln in recreate.build_ass(spec, beats, wt, None, None, 1.8, 0).splitlines()
+                  if ln.startswith("Dialogue: 0")]
+            spans = sorted((e[1], e[2]) for e in ev)
+            for (a0, a1), (b0, b1) in zip(spans, spans[1:]):
+                self.assertLessEqual(a1, b0, mode)
+
     def test_script_parsing(self):
         tmp = tempfile.mkdtemp()
         p = os.path.join(tmp, "s.txt")
