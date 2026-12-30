@@ -2,11 +2,11 @@ import http from 'node:http';
 import { createReadStream, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Studio } from './lib/pipeline.js';
+import { Studio, PICTURE } from './lib/pipeline.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.mp4': 'video/mp4', '.png': 'image/png', '.jpg': 'image/jpeg', '.txt': 'text/plain', '.woff2': 'font/woff2' };
-const PUBLIC_JOB_FILES = new Set(['video.mp4', 'cover.png', 'sheet.jpg', 'post.txt']);
+const isPublic = f => PICTURE.test(f) || ['video.mp4', 'cover.png', 'post.txt'].includes(f);
 
 export function createServer(studio, port) {
   const hosts = new Set([`localhost:${port}`, `127.0.0.1:${port}`]);
@@ -37,9 +37,11 @@ export function createServer(studio, port) {
   async function post(url, b) {
     const text = (v, max, what) => { v = String(v || '').trim(); if (!v) throw new Error(`Please write ${what}.`); return v.slice(0, max); };
     if (url === '/api/start') {
-      const seconds = [20, 40, 60].includes(b.seconds) ? b.seconds : 20;
+      const seconds = [60, 75, 100].includes(b.seconds) ? b.seconds : 75;
       return { id: studio.start({ channel: b.channel, idea: text(b.idea, 4000, 'what the video is about'), seconds }).id };
     }
+    if (url === '/api/decide') { studio.decide(b.id, { ok: b.ok === true, voice: b.voice === true, text: String(b.text || '').trim().slice(0, 4000) }); return {}; }
+    if (url === '/api/resume') { studio.resume(b.id); return {}; }
     if (url === '/api/stop') { studio.stop(b.id); return {}; }
     if (url === '/api/note' || url === '/api/unnote') {
       const ch = studio.channel(b.channel);
@@ -62,7 +64,7 @@ export function createServer(studio, port) {
       }
       if (url === '/api/state') return json(res, 200, studio.view());
       const job = /^\/jobs\/(\d+)\/([\w.]+)$/.exec(url);
-      if (job) return PUBLIC_JOB_FILES.has(job[2]) ? file(req, res, path.join(studio.dir, job[1], job[2])) : json(res, 404, {});
+      if (job) return isPublic(job[2]) ? file(req, res, path.join(studio.dir, job[1], job[2])) : json(res, 404, {});
       const [base, rel] = url.startsWith('/three/') ? [path.join(ROOT, 'node_modules/three/build'), url.slice(7)]
         : url.startsWith('/fonts/') ? [path.join(ROOT, 'node_modules/@fontsource/fredoka/files'), url.slice(7)]
           : [path.join(ROOT, 'public'), url === '/' ? 'index.html' : url.slice(1)];

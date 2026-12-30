@@ -1,79 +1,68 @@
 // What each agent must hand in, and the rules a computer can check without asking an AI.
 const str = (description, extra = {}) => ({ type: 'string', description, ...extra });
-const pick = (values, description) => ({ type: 'string', enum: values, description });
 const obj = properties => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false });
 const list = (items, extra = {}) => ({ type: 'array', items, ...extra });
-
-const SETTINGS = ['town', 'school', 'castle', 'forest', 'beach', 'cave', 'bedroom', 'arena', 'sky', 'shop'];
-const MOODS = ['day', 'golden', 'night', 'storm', 'magic', 'danger'];
-const KINDS = ['pezzo', 'boy', 'girl', 'man', 'woman', 'king', 'wizard', 'robot', 'dragon', 'dog', 'monster'];
-const ACTIONS = ['idle', 'talk', 'walk', 'run', 'jump', 'cheer', 'point', 'hold', 'scared', 'fall', 'fly', 'grow'];
-const EMOTIONS = ['happy', 'shocked', 'sad', 'angry', 'scared', 'smug'];
-const COLORS = ['red', 'blue', 'green', 'yellow', 'purple', 'orange', 'pink', 'white', 'black', 'brown', 'teal', 'gray'];
-const PROPS = ['none', 'sword', 'ring', 'crown', 'coin', 'book', 'key', 'potion', 'chest', 'trophy', 'phone', 'burger', 'gem', 'hammer', 'bomb', 'egg', 'hat'];
-const EFFECTS = ['none', 'sparkles', 'rays', 'lightning', 'smoke', 'fire', 'confetti', 'speed', 'coins', 'hearts', 'explosion', 'portal'];
-const CAMERAS = ['push_in', 'pull_out', 'pan', 'crash_zoom', 'shake'];
-
-const picture = {
-  setting: pick(SETTINGS, 'where it happens'),
-  mood: pick(MOODS, 'light and colour'),
-  cast: list(obj({
-    kind: pick(KINDS), action: pick(ACTIONS), emotion: pick(EMOTIONS),
-    position: pick(['left', 'center', 'right']), color: pick(COLORS, 'clothes or body colour, keep it the same for the same character'),
-    size: pick(['small', 'normal', 'giant']),
-  }), { minItems: 0, maxItems: 3 }),
-  prop: pick(PROPS, 'one object; it is held if someone has the action "hold", otherwise it stands in the scene'),
-  effect: pick(EFFECTS),
-  sign: str('1 or 2 words on a wooden sign, or empty', { maxLength: 14 }),
-};
 
 export const schemas = {
   writer: obj({
     idea: str('the story in one sentence'),
-    lines: list(str('one short spoken sentence; each line is one shot'), { minItems: 4, maxItems: 30 }),
-  }),
-  editor: obj({
     shots: list(obj({
-      ...picture, camera: pick(CAMERAS),
-      badge: str('a small game badge at the top such as "LVL 3 - WINGS", or empty', { maxLength: 26 }),
-      hot_words: list(str('a word from this line to colour yellow'), { maxItems: 2 }),
-    }), { minItems: 4, maxItems: 30 }),
+      seconds: { type: 'number', description: 'length of this shot, usually 1 to 2, never over 4' },
+      shot: str('what we see: place and colour mood, camera angle and move, what the character DOES, then who or what REACTS'),
+      line: str('Pezzo\'s spoken words during this shot, or empty when the sentence carries on from the last shot'),
+      screen: str('HUD, signs, light effects and the quiet sound effects'),
+    }), { minItems: 10, maxItems: 90 }),
+    cast: list(str('each NEW character: name, look, outfit, colours, how they move')),
+    places: list(str('each NEW place or building: look, colour mood, what fills it')),
   }),
   packager: obj({
     title: str('under 80 characters'), description: str('1 to 2 sentences, no hashtags'),
     hashtags: list(str('starts with #'), { minItems: 1, maxItems: 3 }),
-    cover: obj({ ...picture, text: str('2 to 5 big words') }),
+    cover_text: str('2 to 5 big words'), cover_picture: str('the picture on the cover: who, expression, pose, angle, light, and where the text sits so it never covers a face'),
+  }),
+  producer: obj({
+    status: { type: 'string', enum: ['done', 'rendering', 'blocked'], description: '"rendering" when a background render is still going, "blocked" only when you truly cannot go on without the boss' },
+    minutes: { type: 'integer', minimum: 0, maximum: 120, description: 'when to wake you again if rendering, otherwise 0' },
+    message: str('what you did, or what is blocking you, in one or two plain sentences'),
+    files: list(str('the name of each picture you put in the handover folder')),
+    qc_passed: { type: 'boolean', description: 'true only if you ran every check that applies to this step and it passed' },
+    qc: str('the real lines the checks printed, or what is not checked yet'),
   }),
   reviewer: obj({
-    checks: list(obj({ name: str('the check'), score: { type: 'integer', minimum: 0, maximum: 100 }, note: str('why, in one short sentence') }), { minItems: 3, maxItems: 6 }),
+    checks: list(obj({ name: str('the check'), score: { type: 'integer', minimum: 0, maximum: 100 }, note: str('why, in one short sentence') }), { minItems: 3, maxItems: 8 }),
     fix: str('exactly what to change to pass; empty if nothing'),
   }),
 };
 
 export const checklists = {
-  writer: ['Hook: the first line makes you want to know more', 'Story: one clear rule, it builds up, and it ends with a real twist or payoff', 'Funny and fresh: not a story we have all heard', 'Easy to say aloud and right for the audience', 'Fits the brief and the request'],
-  editor: ['Every picture shows what its line says', 'Each character stays the same kind and colour throughout', 'Variety: settings, moods, sizes, cameras and effects change with the story', 'Emotions and actions match the moment', 'Nothing important is hidden or confusing'],
-  packager: ['Title makes you curious and is honest about the video', 'Cover is readable at a glance on a phone', 'Cover picture and text work together', 'Description fits the video'],
+  writer: ['Hook: the first two seconds make you want to know more', 'Story: one clear rule, it keeps getting bigger, a real problem, a clever fix and a twist', 'Funny and fresh, not a story we have all heard', 'Every event is SEEN, and the story reads with the sound off', 'Every shot has an action and a reaction, and angles, places and colour moods keep changing', 'New cast and places are distinct and buildable', 'Lines are easy to say aloud and right for the audience'],
+  packager: ['Title makes you curious and is honest about the video', 'Cover will read at a glance on a phone', 'Cover picture and text work together', 'Description fits the video'],
+  look: ['Characters: distinct, detailed designs with clean faces and materials, matching the script', 'Pezzo looks exactly like himself', 'Places are full and detailed, with no empty areas or random filler', 'Colours pop and the subject stands out from the background', 'No clipping, floating or broken parts'],
+  cut: ['Every scripted event is shown', 'Characters stay the same from shot to shot and faces match the emotion', 'Framing: Pezzo large and readable, angles vary, nothing cut off or hidden by captions', 'Places are full, sharp and alive', 'Colour mood is strong and changes with the story', 'No clipping, floating, blank or broken frames', 'Cover is readable and matches the video'],
 };
 
-export const wordTarget = seconds => Math.round(seconds * 2.5);
-const count = lines => lines.join(' ').split(/\s+/).filter(Boolean).length;
+export const count = shots => shots.map(s => s.line).join(' ').split(/\s+/).filter(Boolean).length;
+export const total = shots => shots.reduce((n, s) => n + s.seconds, 0);
+export const wordTarget = seconds => Math.round(seconds * 2.6);
+export function table(shots) {
+  let t = 0;
+  return shots.map(s => { const row = { time: `${t.toFixed(1)}-${(t + s.seconds).toFixed(1)}s`, ...s }; t += s.seconds; return row; });
+}
 
 // Returns a list of problems. These block a pass whatever score the manager gives.
 export function ruleCheck(kind, work, job) {
   const bad = [];
   if (kind === 'writer') {
-    const n = count(work.lines), want = wordTarget(job.seconds);
-    if (n < want * 0.75 || n > want * 1.25) bad.push(`The script has ${n} words. A ${job.seconds} second video needs about ${want}.`);
-    const long = work.lines.findIndex(l => count([l]) > 16);
-    if (long >= 0) bad.push(`Line ${long + 1} is too long for one shot. Keep every line to 16 words or fewer.`);
-  }
-  if (kind === 'editor' && work.shots.length !== job.work.writer.lines.length) {
-    bad.push(`There are ${work.shots.length} shots but the script has ${job.work.writer.lines.length} lines. Make exactly one shot per line.`);
+    const n = count(work.shots), want = wordTarget(job.seconds), secs = total(work.shots), avg = secs / work.shots.length;
+    if (Math.abs(secs - job.seconds) > job.seconds * 0.15) bad.push(`The shots add up to ${secs.toFixed(1)} seconds. The video should be about ${job.seconds}.`);
+    if (n < want * 0.75 || n > want * 1.2) bad.push(`The script has ${n} words. A ${job.seconds} second video needs about ${want}.`);
+    if (avg > 2) bad.push(`The average shot is ${avg.toFixed(1)} seconds. Aim for about 1.5 by cutting more often.`);
+    const long = work.shots.findIndex(s => s.seconds > 4 || s.seconds < 0.4);
+    if (long >= 0) bad.push(`Shot ${long + 1} is ${work.shots[long].seconds} seconds. Keep shots between 0.4 and 4 seconds.`);
   }
   if (kind === 'packager') {
     if (work.title.length >= 100) bad.push('The title must be under 100 characters.');
-    if (work.cover.text.trim().split(/\s+/).length > 6) bad.push('The cover text must be 6 words or fewer.');
+    if (work.cover_text.trim().split(/\s+/).length > 6) bad.push('The cover text must be 6 words or fewer.');
   }
   return bad;
 }

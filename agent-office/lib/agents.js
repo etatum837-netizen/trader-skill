@@ -18,11 +18,13 @@ export function findClaude(env = process.env, platform = process.platform) {
   return 'claude';
 }
 
-export function runAgent({ system, prompt, schema, model, cwd, images = false, budget = 1, onChild, timeout = 6 * 60_000 }) {
-  // Agents get no tools, or only file reading when they must look at a picture. The server writes all files.
-  const args = ['-p', '--output-format', 'json', '--model', model, '--system-prompt', system,
-    '--json-schema', JSON.stringify(schema), '--max-budget-usd', String(Math.max(0.05, budget).toFixed(2)),
-    '--strict-mcp-config', '--setting-sources', '', '--no-session-persistence', '--tools', images ? 'Read' : ''];
+// Two kinds of agent. Thinkers get no tools, or only file reading when they must look at pictures.
+// The producer (`work`) works in the real studio folder with the normal tools and keeps one session, so it remembers the video.
+export function runAgent({ system, prompt, schema, model, cwd, images = false, work = null, budget = 1, onChild, onActivity, timeout = 15 * 60_000 }) {
+  const args = ['-p', '--output-format', 'stream-json', '--verbose', '--model', model, '--json-schema', JSON.stringify(schema),
+    '--max-budget-usd', String(Math.max(0.05, budget).toFixed(2)), '--strict-mcp-config'];
+  if (work) args.push('--append-system-prompt', system, '--permission-mode', 'auto', '--add-dir', work.folder, work.started ? '--resume' : '--session-id', work.session);
+  else args.push('--system-prompt', system, '--setting-sources', '', '--no-session-persistence', '--tools', images ? 'Read' : '');
   if (images) args.push('--allowedTools', 'Read(./**)');
   let cmd = findClaude();
   if (cmd.endsWith('.js')) { args.unshift(cmd); cmd = process.execPath; }
@@ -30,9 +32,17 @@ export function runAgent({ system, prompt, schema, model, cwd, images = false, b
   return new Promise((resolve, reject) => {
     const child = spawn(cmd, args, { cwd, windowsHide: true });
     onChild?.(child);
-    let out = '', err = '';
+    let rest = '', tail = '', err = '', res = null;
     const timer = setTimeout(() => { child.kill(); err = 'The agent took too long and was stopped.'; }, timeout);
-    child.stdout.on('data', d => { out += d; });
+    child.stdout.setEncoding('utf8').on('data', d => {
+      const lines = (rest + d).split('\n'); rest = lines.pop();
+      for (const line of lines) {
+        let m; try { m = JSON.parse(line); } catch { tail = line; continue; }
+        if (m.type === 'result') res = m;
+        else if (m.type === 'system' && m.subtype === 'init') onActivity?.({ started: true });
+        else if (m.type === 'assistant') for (const c of m.message?.content || []) if (c.type === 'tool_use' && c.input?.description) onActivity?.({ text: String(c.input.description).slice(0, 90) });
+      }
+    });
     child.stderr.on('data', d => { err += d; });
     child.on('error', e => {
       clearTimeout(timer);
@@ -40,8 +50,7 @@ export function runAgent({ system, prompt, schema, model, cwd, images = false, b
     });
     child.on('close', () => {
       clearTimeout(timer);
-      let res;
-      try { res = JSON.parse(out); } catch { return reject(new Error((err || out || 'Claude gave no answer.').trim().slice(0, 400))); }
+      if (!res) return reject(new Error((err || tail || 'Claude gave no answer.').trim().slice(0, 400)));
       const cost = res.total_cost_usd || 0;
       if (res.is_error || !res.structured_output) {
         const e = new Error(String(res.result || res.subtype || 'Claude gave no usable answer.').slice(0, 400));

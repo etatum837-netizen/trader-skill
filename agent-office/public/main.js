@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { build, pose, box, mat, fit, wrap, F, EYE } from './world.js';
-import { openPanel, closePanel, panelOpen, newVideo, showPerson, showVideo, showVideos, refreshPanel, latest, STAGES } from './ui.js';
+import { openPanel, closePanel, panelOpen, newVideo, showPerson, showVideo, showVideos, refreshPanel, latest, stageText } from './ui.js';
 
 const $ = id => document.getElementById(id);
 const post = async (url, body) => {
@@ -28,37 +28,36 @@ function pic(url, done) {
 }
 const DOT = { working: '#ffb020', waiting: '#6fa8ff', done: '#3ecf7a', flagged: '#ff7a5c' };
 const jobOf = room => latest(state, room.c.id);
-const job2text = j => !j ? 'Ready for an idea' : j.status === 'working' ? STAGES[j.stage] : j.status === 'finished' ? (j.needsYou.length ? 'Finished, needs your eye' : 'Finished, every piece passed') : j.error;
+const job2text = j => !j ? 'Ready for an idea' : j.error || stageText(j);
 
 function paintRoom(room) {
   const j = jobOf(room), again = () => paintRoom(room);
   room.screen.repaint((g, W, h) => {
     g.fillStyle = '#10182f'; g.fillRect(0, 0, W, h); g.textBaseline = 'alphabetic'; g.fillStyle = '#fff'; g.font = F(52);
     const x = 410; wrap(g, j ? j.work.packager?.title || j.idea : room.c.name, x, 80, W - x - 50, 56, 2);
-    g.fillStyle = j?.status === 'finished' ? '#58dd92' : j?.error ? '#ff9a80' : '#ffce6a'; fit(g, job2text(j), x, 200, W - x - 40, 32);
-    if (j?.status === 'working' && j.stage === 'render') { g.fillStyle = '#2a355c'; g.fillRect(x, 220, W - x - 50, 14); g.fillStyle = '#ffce6a'; g.fillRect(x, 220, (W - x - 50) * (j.progress || 0), 14); }
+    g.fillStyle = j?.status === 'finished' || j?.status === 'waiting' ? '#58dd92' : j?.error ? '#ff9a80' : '#ffce6a'; fit(g, job2text(j), x, 200, W - x - 40, 32);
     Object.keys(room.people).forEach((who, i) => {
       const a = j?.agents[who], y = 300 + i * 80; g.fillStyle = DOT[a?.status] || '#8b95b5'; g.beginPath(); g.arc(x + 12, y - 11, 10, 0, 7); g.fill();
       g.fillStyle = '#fff'; fit(g, room.c.team[who].name, x + 40, y, 200, 38); g.fillStyle = '#b9c3df'; fit(g, a?.doing || 'Available', x + 200, y, W - x - 340, 28);
       if (a?.score != null) { g.fillStyle = a.status === 'done' ? '#58dd92' : '#ff9a80'; g.font = F(48); g.textAlign = 'right'; g.fillText(a.score, W - 50, y + 3); g.textAlign = 'left'; }
     });
   });
-  room.video.visible = j?.status !== 'working';
-  if (!room.video.visible && j.work.packager) {
-    const i = pic(`/jobs/${j.id}/cover.png?final`, again);
-    if (i) room.screen.repaint((g, W, h) => g.drawImage(i, 40, 30, (h - 60) * i.width / i.height, h - 60));
+  const cut = q => q.status === 'finished' || (q.status === 'waiting' && (q.step === 'cut' || q.step === 'voice'));
+  room.video.visible = !j || cut(j);
+  if (!room.video.visible && j.pictures?.length) {
+    const i = pic(`/jobs/${j.id}/${j.pictures[0]}?${j.reviews.look?.length}`, again);
+    if (i) room.screen.repaint((g, W, h) => { const s = Math.min(340 / i.width, (h - 60) / i.height); g.drawImage(i, 40, 30, i.width * s, i.height * s); });
   }
-  const show = j?.status === 'finished' ? j : [...state.jobs].reverse().find(q => q.channel === room.c.id && q.status === 'finished');
-  if (show && room.playing !== show.id) {
-    room.playing = show.id; const v = document.createElement('video'); v.src = `/jobs/${show.id}/video.mp4`; v.muted = v.loop = v.playsInline = true; room.el?.pause(); room.el = v;
+  const show = [...state.jobs].reverse().find(q => q.channel === room.c.id && cut(q)), key = show && `${show.id}/${show.version}`;
+  if (show && room.key !== key) {
+    room.playing = show.id; room.key = key; const v = document.createElement('video'); v.src = `/jobs/${show.id}/video.mp4?${show.version}`; v.muted = v.loop = v.playsInline = true; room.el?.pause(); room.el = v;
     const t = new THREE.VideoTexture(v); t.colorSpace = THREE.SRGBColorSpace; room.video.material = new THREE.MeshBasicMaterial({ map: t, toneMapped: false });
   }
   room.white.repaint((g, W, h) => {
     g.fillStyle = '#fbfbf8'; g.fillRect(0, 0, W, h); g.textBaseline = 'alphabetic';
-    const cols = { 'To do': [], Doing: [], Done: [] }, tasks = [['writer', 'Script'], ['editor', 'Pictures'], ['packager', 'Title and cover']];
+    const cols = { 'To do': [], Doing: [], Done: [] }, order = ['script', 'look', 'cut'], at = j && (j.status === 'finished' ? 3 : order.indexOf(j.step === 'voice' ? 'cut' : j.step));
     if (j) {
-      for (const [who, name] of tasks) { const s = j.agents[who]?.status; cols[s === 'done' || s === 'flagged' ? 'Done' : s ? 'Doing' : 'To do'].push([room.c.team[who].name, name]); }
-      cols[j.status === 'finished' ? 'Done' : j.stage === 'render' && j.status === 'working' ? 'Doing' : 'To do'].push(['Team', 'Final video']);
+      [['writer', 'Script and cover'], ['editor', 'Cast and sets'], ['editor', 'Animation']].forEach(([who, name], i) => cols[i < at ? 'Done' : i > at ? 'To do' : 'Doing'].push([j.status === 'waiting' && i === at ? 'You' : room.c.team[who].name, j.status === 'waiting' && i === at ? `Say yes: ${name.toLowerCase()}` : name]));
     }
     Object.entries(cols).forEach(([name, list], i) => {
       const x = 30 + i * W / 3; g.fillStyle = '#17203a'; g.font = F(42); g.fillText(name, x, 56);
@@ -69,11 +68,12 @@ function paintRoom(room) {
     const a = j?.agents[m.who], w = j?.work[m.who];
     m.mon.repaint((g, W, h) => {
       g.fillStyle = '#f7f8fb'; g.fillRect(0, 0, W, h); g.fillStyle = room.c.color; g.fillRect(0, 0, W, 46); g.fillStyle = '#fff'; g.textBaseline = 'middle'; fit(g, a?.doing || 'Nothing to do yet', 16, 25, W - 32, 26); g.textBaseline = 'alphabetic'; g.fillStyle = '#2b3350';
-      const img = m.who === 'editor' && (w || a?.status === 'waiting') ? 'sheet.jpg' : m.who === 'packager' && (w || a?.status === 'waiting') ? 'cover.png' : null;
-      const i = img && pic(`/jobs/${j.id}/${img}?${j.reviews[m.who]?.length || 0}`, again);
+      const img = m.who === 'editor' ? j?.sheets?.[0] || j?.pictures?.[0] : m.who === 'packager' && j?.sheets ? 'cover.png' : null;
+      const i = img && pic(`/jobs/${j.id}/${img}?${j.version || j.reviews.look?.length}`, again);
       if (i) { const s = Math.min(W / i.width, (h - 46) / i.height); g.drawImage(i, (W - i.width * s) / 2, 46, i.width * s, i.height * s); if (m.who === 'packager') { g.font = F(24); wrap(g, w?.title || '', 14, 90, W / 2 - 130, 28, 6); } }
-      else if (m.who === 'writer' && w) { g.font = '21px system-ui'; w.lines.slice(0, 11).forEach((l, k) => fit(g, l, 18, 80 + k * 27, W - 36, 20)); }
-      else if (m.who === 'reviewer' && j) Object.entries(j.reviews).flatMap(([who, r]) => r.map((q, n) => [`${room.c.team[who].name}, try ${n + 1}`, q.rule ? 'rule' : q.score, q.passed])).slice(-9).forEach(([n, s, ok], k) => { g.fillStyle = '#2b3350'; fit(g, n, 18, 84 + k * 33, 360, 25); g.fillStyle = ok ? '#1c7a44' : '#b3441e'; fit(g, s, W - 100, 84 + k * 33, 90, 27); });
+      else if (m.who === 'writer' && w) { g.font = '21px system-ui'; w.shots.filter(s => s.line).slice(0, 11).forEach((s, k) => fit(g, s.line, 18, 80 + k * 27, W - 36, 20)); }
+      else if (m.who === 'packager' && w) { g.font = F(34); wrap(g, w.title, 18, 95, W - 36, 40, 5); }
+      else if (m.who === 'reviewer' && j) Object.entries(j.reviews).flatMap(([who, r]) => r.map((q, n) => [`${{ writer: 'Script', packager: 'Title', look: 'Cast and sets', cut: 'Video' }[who]}, try ${n + 1}`, q.rule ? 'rule' : q.score, q.passed])).slice(-9).forEach(([n, s, ok], k) => { g.fillStyle = '#2b3350'; fit(g, n, 18, 84 + k * 33, 360, 25); g.fillStyle = ok ? '#1c7a44' : '#b3441e'; fit(g, s, W - 100, 84 + k * 33, 90, 27); });
     });
     const g = m.tc.getContext('2d'); g.clearRect(0, 0, 512, 176); g.fillStyle = '#17203a'; g.beginPath(); g.roundRect(4, 4, 504, 168, 26); g.fill();
     g.fillStyle = DOT[a?.status] || '#8b95b5'; g.beginPath(); g.arc(44, 58, 14, 0, 7); g.fill(); g.fillStyle = '#fff'; g.textBaseline = 'alphabetic'; fit(g, m.look.name, 76, 76, 290, 58);
@@ -90,7 +90,7 @@ function paintShared() {
   const table = (g, W, h, bg, fg, rows) => {
     g.fillStyle = bg; g.fillRect(0, 0, W, h); g.fillStyle = fg; const k = W / 1500; g.font = F(60 * k); g.fillText('Videos', 50 * k, 90 * k);
     if (!list.length) { g.font = F(38 * k); g.fillText('None yet. Call a meeting to make the first one.', 50 * k, 170 * k); }
-    list.slice(0, rows).forEach((j, i) => { const y = (175 + i * 70) * k; g.fillStyle = fg; fit(g, j.work.packager?.title || j.idea, 50 * k, y, W * .58, 38 * k); g.fillStyle = j.status === 'finished' ? '#4fcf88' : j.status === 'working' ? '#f0a52a' : '#ff8d74'; fit(g, j.status === 'working' ? STAGES[j.stage] : j.status === 'finished' ? 'Finished' : j.status === 'failed' ? 'Failed' : 'Stopped', W * .66, y, W * .32, 34 * k); });
+    list.slice(0, rows).forEach((j, i) => { const y = (175 + i * 70) * k; g.fillStyle = fg; fit(g, j.work.packager?.title || j.idea, 50 * k, y, W * .58, 38 * k); g.fillStyle = j.status === 'finished' ? '#4fcf88' : j.status === 'working' || j.status === 'waiting' ? '#f0a52a' : '#ff8d74'; fit(g, stageText(j), W * .66, y, W * .32, 34 * k); });
   };
   world.bossBoard.repaint((g, W, h) => table(g, W, h, '#10182f', '#ffffff', 5));
   world.lobbyBoard.repaint((g, W, h) => table(g, W, h, '#fbf8f0', '#17203a', 7));
@@ -201,7 +201,7 @@ async function pull() {
   try {
     const text = await (await fetch('/api/state')).text(); if (text === last) return;
     const old = state; state = JSON.parse(text); last = text;
-    for (const j of state.jobs) { const was = old.jobs.find(q => q.id === j.id)?.status; if (was === 'working' && j.status !== 'working') toast(j.status === 'finished' ? 'Your video is finished. Press V to watch it.' : j.error); }
+    for (const j of state.jobs) { const was = old.jobs.find(q => q.id === j.id)?.status; if (was === 'working' && j.status !== 'working') toast(j.error || `${stageText(j)}. Press V to open it.`); }
     world.rooms.forEach(paintRoom); paintShared(); direct(); refreshPanel();
   } catch { last = ''; toast('The office lost its connection. Is the server still running?'); }
 }

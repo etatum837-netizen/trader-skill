@@ -46,3 +46,10 @@ ol.script { margin: 0; padding-left: 24px; }
 progress { width: 100%; accent-color: var(--go); }
 @media (max-width: 640px) { .watch, .two { grid-template-columns: 1fr; } #bar kbd { display: none; } #bar button { padding: 7px 9px; font-size: 14px; } }
 @media (prefers-reduced-motion: reduce) { #toast { transition: none; } }
+.scroll { overflow-x: auto; margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 14px; line-height: 1.4; }
+th, td { text-align: left; vertical-align: top; padding: 7px 10px 7px 0; border-bottom: 1px solid #0002; }
+td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+th:nth-child(3), td:nth-child(3) { min-width: 150px; }
+.pictures { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin: 12px 0; }
+.pictures img { width: 100%; border-radius: 8px; display: block; }

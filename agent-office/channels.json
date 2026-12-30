@@ -1,10 +1,11 @@
 {
   "settings": {
-    "model": "sonnet",
+    "model": "opus",
     "passScore": 95,
     "maxAttempts": 3,
-    "maxCostPerVideo": 3,
-    "voice": true
+    "productionAttempts": 2,
+    "maxCostPerVideo": 60,
+    "studioFolder": ""
   },
   "channels": [
     {
@@ -12,11 +13,11 @@
       "name": "Pezzo Studio",
       "tagline": "In this town...",
       "color": "#e8502f",
-      "brief": "Funny vertical story videos for kids, always starting with \"In this town...\". Pezzo is the hero and tells the story himself, in first person. The world has one strange rule, and it keeps getting bigger until a twist. Use game ideas like levels, XP and powers when they fit. Keep it bright, silly and safe for children. Use new side characters and places in every story.",
+      "brief": "Vertical 3D animated story shorts for kids and families, always starting with \"In this town...\". Pezzo is the hero and tells the story himself, in first person. The world has one strange rule, and it keeps getting bigger until a twist. Use game ideas like levels, XP and powers when they fit. Bright, funny, premium and safe for children. Pezzo is the only returning character.",
       "hashtags": ["#pezzostudio", "#explorepage", "#inthistown"],
       "team": {
         "writer": { "name": "Iris", "role": "Script writer", "shirt": "#f2b632", "hair": "#2b1d1a", "skin": "#c98d62" },
-        "editor": { "name": "Theo", "role": "Editor", "shirt": "#2f9ec4", "hair": "#c8452e", "skin": "#f0c8a0" },
+        "editor": { "name": "Theo", "role": "Blender animator", "shirt": "#2f9ec4", "hair": "#c8452e", "skin": "#f0c8a0" },
         "packager": { "name": "Wren", "role": "Titles and covers", "shirt": "#f4f1ea", "hair": "#e2622f", "skin": "#8a5a3c" },
         "reviewer": { "name": "Otis", "role": "Manager", "shirt": "#6cb33f", "hair": "#1d1a1a", "skin": "#5e3b28" }
       }
