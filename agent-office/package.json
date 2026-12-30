@@ -1,0 +1,10 @@
+{
+  "name": "agent-office",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A walkable 3D office where a team of Claude agents makes short videos.",
+  "scripts": { "start": "node server.js", "test": "node --test" },
+  "engines": { "node": ">=20" },
+  "dependencies": { "@fontsource/fredoka": "^5.2.0", "three": "^0.180.0" }
+}

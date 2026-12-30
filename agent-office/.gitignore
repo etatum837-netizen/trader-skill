@@ -1,0 +1,4 @@
+node_modules/
+jobs/
+__pycache__/
+*.log

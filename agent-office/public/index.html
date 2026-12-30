@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Office</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "/three/three.module.js" } }</script>
+</head>
+<body>
+<canvas id="view" aria-label="3D office"></canvas>
+<div id="cross"></div>
+<div id="where"></div>
+<div id="prompt" hidden></div>
+<div id="toast" role="status"></div>
+<div id="bar">
+  <button data-tool="0"><kbd>1</kbd>Hands</button>
+  <button data-tool="1"><kbd>2</kbd>Clipboard</button>
+  <button data-tool="2"><kbd>3</kbd>Megaphone</button>
+  <span></span>
+  <button id="b-new"><kbd>N</kbd>New video</button>
+  <button id="b-videos"><kbd>V</kbd>Videos</button>
+</div>
+<div id="welcome">
+  <div>
+    <h1>Your video office</h1>
+    <p>Walk around, call a meeting and your team makes the video.</p>
+    <ul>
+      <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk, <kbd>Shift</kbd> run</li>
+      <li>Mouse to look, or drag if it does not lock</li>
+      <li><kbd>E</kbd> use what you look at, <kbd>F</kbd> use your tool</li>
+    </ul>
+    <button id="enter" class="go">Walk in</button>
+  </div>
+</div>
+<div id="panel" role="dialog" aria-modal="true" hidden></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>
